@@ -1,14 +1,25 @@
-ALTER TABLE customer ADD COLUMN bonus_debt numeric(10,2) NOT NULL DEFAULT 0
-    CHECK (bonus_debt >= 0),
-    ADD CONSTRAINT lab6_customer_bonus_net CHECK (bonus_balance = 0 OR bonus_debt = 0);
-ALTER TABLE bonus_operation ADD COLUMN debt_after numeric(10,2) NOT NULL DEFAULT 0
-    CHECK (debt_after >= 0),
-    ADD CONSTRAINT lab6_operation_bonus_net CHECK (balance_after = 0 OR debt_after = 0);
-ALTER TABLE bonus_operation DROP CONSTRAINT bonus_operation_bonus_amount_check,
-    ADD CONSTRAINT lab6_bonus_amount CHECK (
-        bonus_amount > 0 OR (bonus_amount = 0 AND op_type IN ('accrual', 'return_cancellation')));
+ALTER TABLE customer
+    ADD COLUMN IF NOT EXISTS bonus_debt numeric(10,2) NOT NULL DEFAULT 0
+        CHECK (bonus_debt >= 0),
+    DROP CONSTRAINT IF EXISTS lab6_customer_bonus_net,
+    ADD CONSTRAINT lab6_customer_bonus_net
+        CHECK (bonus_balance = 0 OR bonus_debt = 0);
 
-CREATE PROCEDURE lab6_sell(IN p_store integer, IN p_customer integer, IN p_items jsonb,
+ALTER TABLE bonus_operation
+    ADD COLUMN IF NOT EXISTS debt_after numeric(10,2) NOT NULL DEFAULT 0
+        CHECK (debt_after >= 0),
+    DROP CONSTRAINT IF EXISTS lab6_operation_bonus_net,
+    ADD CONSTRAINT lab6_operation_bonus_net
+        CHECK (balance_after = 0 OR debt_after = 0);
+
+ALTER TABLE bonus_operation
+    DROP CONSTRAINT IF EXISTS bonus_operation_bonus_amount_check,
+    DROP CONSTRAINT IF EXISTS lab6_bonus_amount,
+    ADD CONSTRAINT lab6_bonus_amount
+        CHECK (bonus_amount > 0 OR
+               (bonus_amount = 0 AND op_type IN ('accrual', 'return_cancellation')));
+
+CREATE OR REPLACE procedure lab6_sell(IN p_store integer, IN p_customer integer, IN p_items jsonb,
                            OUT o_sale_id integer, OUT o_total numeric, OUT o_bonus numeric)
 LANGUAGE plpgsql AS $$
 DECLARE
@@ -98,7 +109,7 @@ VALUES (p_customer, o_sale_id, 'accrual', o_bonus, v_balance, v_debt);
 END;
 $$;
 
-CREATE PROCEDURE lab6_return(IN p_sale_item integer, IN p_quantity integer,
+CREATE OR REPLACE PROCEDURE lab6_return(IN p_sale_item integer, IN p_quantity integer,
 	IN p_reason text, IN p_condition text,
 	OUT o_return_id integer, OUT o_refund numeric, OUT o_bonus_reversed numeric)
 LANGUAGE plpgsql AS $$

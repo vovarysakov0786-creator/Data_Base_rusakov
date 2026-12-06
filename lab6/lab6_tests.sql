@@ -127,7 +127,7 @@ BEGIN
     PERFORM pg_temp.check_lab6((SELECT total_amount = 1.02 AND status = 'completed' FROM sale WHERE sale_id = sid), 'P1: документ продажи');
     SELECT sale_item_id INTO STRICT item1 FROM sale_item WHERE sale_id = sid AND stock_id = s1 AND quantity = 1 AND price = 0.34;
     SELECT sale_item_id INTO STRICT item2 FROM sale_item WHERE sale_id = sid AND stock_id = s2 AND quantity = 2 AND price = 0.34;
-    PERFORM pg_temp.check_lab6(item1 < item2 AND (SELECT count(*) = 2 FROM sale_item WHERE sale_id = sid), 'P1: FEFO и группировка варианта');
+    PERFORM pg_temp.check_lab6(item1 < item2 AND (SELECT count(*) = 2 FROM sale_item WHERE sale_id = sid), 'P1: FIFO и группировка варианта');
     PERFORM pg_temp.check_lab6((SELECT count(*) = 2 AND bool_and(quantity = 1 AND reserved_quantity = 1)
         FROM batch_stock WHERE stock_id IN (s1, s2)), 'P1: резерв не продан');
     PERFORM pg_temp.check_lab6((SELECT bonus_balance = 0.05 AND bonus_debt = 0 FROM customer WHERE customer_id = buyer)

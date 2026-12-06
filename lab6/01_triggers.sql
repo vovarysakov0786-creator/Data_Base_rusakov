@@ -1,15 +1,18 @@
-ALTER TABLE product_variant ADD COLUMN unit_price numeric(10,2)
+ALTER TABLE public.product_variant
+    ADD COLUMN IF NOT EXISTS unit_price numeric(10,2)
     CHECK (unit_price >= 0 AND unit_price <> 'NaN'::numeric);
-ALTER TABLE tester ADD COLUMN source_unit_code text UNIQUE
+ALTER TABLE tester ADD column IF NOT EXISTS source_unit_code text UNIQUE
     CHECK (source_unit_code <> '' AND source_unit_code = btrim(source_unit_code));
 ALTER TABLE tester ALTER COLUMN expiration_date SET DEFAULT 'infinity'::date;
-ALTER TABLE write_off ADD COLUMN return_id integer UNIQUE
+ALTER TABLE write_off ADD column IF NOT EXISTS return_id integer UNIQUE
     REFERENCES return_doc(return_id) ON DELETE RESTRICT ON UPDATE CASCADE;
-CREATE INDEX lab6_return_item_by_sale_item ON return_item(sale_item_id);
-CREATE SEQUENCE lab6_receipt_seq;
+CREATE INDEX IF NOT EXISTS lab6_return_item_by_sale_item
+    ON return_item(sale_item_id);
+
+CREATE SEQUENCE IF NOT EXISTS lab6_receipt_seq;
 
 
-CREATE FUNCTION lab6_cert_problem(p_variant integer, p_day date)
+CREATE OR REPLACE FUNCTION lab6_cert_problem(p_variant integer, p_day date)
 RETURNS text LANGUAGE sql STABLE AS $$
     SELECT string_agg(format('%s: %s', q.cert_number, q.problem), '; ' ORDER BY q.cert_number)
     FROM (
@@ -32,7 +35,7 @@ RETURNS text LANGUAGE sql STABLE AS $$
     WHERE q.problem IS NOT NULL;
 $$;
 
-CREATE FUNCTION lab6_batch_admission() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION lab6_batch_admission() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
     v_day date := statement_timestamp()::date;
     v_problem text;
@@ -53,11 +56,13 @@ BEGIN
 END;
 $$;
 
+DROP TRIGGER IF EXISTS lab6_batch_admission_trg ON batch;
 CREATE TRIGGER lab6_batch_admission_trg
 BEFORE INSERT OR UPDATE OF status, variant_id, expiration_date ON batch
 FOR EACH ROW EXECUTE FUNCTION lab6_batch_admission();
 
-CREATE FUNCTION lab6_create_tester() RETURNS trigger LANGUAGE plpgsql AS $$
+DROP TRIGGER IF EXISTS lab6_create_tester_trg ON tester;
+CREATE OR REPLACE FUNCTION lab6_create_tester() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
     v_day date := statement_timestamp()::date;
     v_batch batch%ROWTYPE;
