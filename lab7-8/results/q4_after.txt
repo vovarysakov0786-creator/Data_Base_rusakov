@@ -1,0 +1,101 @@
+Sort  (cost=52688.67..52688.67 rows=1 width=209) (actual time=103.113..103.125 rows=64 loops=1)
+  Sort Key: (CASE WHEN (trend.success_pct IS NOT NULL) THEN dense_rank() OVER (?) ELSE NULL::bigint END), trend.consultant_id
+  Sort Method: quicksort  Memory: 31kB
+  Buffers: shared hit=96600 read=154
+  ->  WindowAgg  (cost=52688.63..52688.66 rows=1 width=209) (actual time=103.053..103.102 rows=64 loops=1)
+        Buffers: shared hit=96600 read=154
+        ->  Sort  (cost=52688.63..52688.63 rows=1 width=169) (actual time=103.049..103.061 rows=64 loops=1)
+              Sort Key: trend.success_pct DESC NULLS LAST
+              Sort Method: quicksort  Memory: 30kB
+              Buffers: shared hit=96600 read=154
+              ->  Subquery Scan on trend  (cost=52345.75..52688.62 rows=1 width=169) (actual time=101.730..103.032 rows=64 loops=1)
+                    Filter: (trend.month = '2025-03-01 00:00:00'::timestamp without time zone)
+                    Rows Removed by Filter: 64
+                    Buffers: shared hit=96600 read=154
+                    ->  WindowAgg  (cost=52345.75..52687.02 rows=128 width=169) (actual time=101.711..103.017 rows=128 loops=1)
+                          Buffers: shared hit=96600 read=154
+                          ->  Merge Left Join  (cost=52343.09..52678.70 rows=128 width=137) (actual time=101.683..102.858 rows=128 loops=1)
+                                Merge Cond: ((c.consultant_id = r.consultant_id) AND ("*VALUES*".column1 = (date_trunc('month'::text, r.created_at))))
+                                Buffers: shared hit=96600 read=154
+                                ->  Sort  (cost=7.75..8.07 rows=128 width=25) (actual time=0.059..0.068 rows=128 loops=1)
+                                      Sort Key: c.consultant_id, "*VALUES*".column1
+                                      Sort Method: quicksort  Memory: 31kB
+                                      Buffers: shared hit=1
+                                      ->  Nested Loop  (cost=0.00..3.27 rows=128 width=25) (actual time=0.011..0.041 rows=128 loops=1)
+                                            Buffers: shared hit=1
+                                            ->  Seq Scan on consultant c  (cost=0.00..1.64 rows=64 width=17) (actual time=0.007..0.011 rows=64 loops=1)
+                                                  Buffers: shared hit=1
+                                            ->  Materialize  (cost=0.00..0.04 rows=2 width=8) (actual time=0.000..0.000 rows=2 loops=64)
+                                                  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=8) (actual time=0.001..0.001 rows=2 loops=1)
+                                ->  GroupAggregate  (cost=52335.34..52578.58 rows=6081 width=124) (actual time=101.620..102.750 rows=96 loops=1)
+                                      Group Key: r.consultant_id, (date_trunc('month'::text, r.created_at))
+                                      Buffers: shared hit=96599 read=154
+                                      ->  Sort  (cost=52335.34..52350.55 rows=6081 width=88) (actual time=101.595..101.858 rows=6083 loops=1)
+                                            Sort Key: r.consultant_id, (date_trunc('month'::text, r.created_at))
+                                            Sort Method: quicksort  Memory: 446kB
+                                            Buffers: shared hit=96599 read=154
+                                            ->  Hash Left Join  (cost=51676.37..51953.15 rows=6081 width=88) (actual time=98.234..100.305 rows=6083 loops=1)
+                                                  Hash Cond: (r.recommendation_id = r_1.recommendation_id)
+                                                  Buffers: shared hit=96599 read=154
+                                                  ->  Index Only Scan using lab7_rec_created on recommendation r  (cost=0.42..246.04 rows=6081 width=16) (actual time=0.030..0.760 rows=6083 loops=1)
+                                                        Index Cond: ((created_at >= '2025-02-01 00:00:00'::timestamp without time zone) AND (created_at < '2025-04-01 00:00:00'::timestamp without time zone))
+                                                        Heap Fetches: 0
+                                                        Buffers: shared hit=32 read=2
+                                                  ->  Hash  (cost=51675.93..51675.93 rows=1 width=76) (actual time=98.190..98.195 rows=2028 loops=1)
+                                                        Buckets: 2048 (originally 1024)  Batches: 1 (originally 1)  Memory Usage: 135kB
+                                                        Buffers: shared hit=96567 read=152
+                                                        ->  GroupAggregate  (cost=51675.89..51675.93 rows=1 width=76) (actual time=95.829..97.906 rows=2028 loops=1)
+                                                              Group Key: r_1.recommendation_id
+                                                              Buffers: shared hit=96567 read=152
+                                                              ->  Sort  (cost=51675.89..51675.90 rows=1 width=29) (actual time=95.810..95.962 rows=2028 loops=1)
+                                                                    Sort Key: r_1.recommendation_id
+                                                                    Sort Method: quicksort  Memory: 144kB
+                                                                    Buffers: shared hit=96567 read=152
+                                                                    ->  Nested Loop Left Join  (cost=2.54..51675.88 rows=1 width=29) (actual time=0.078..95.202 rows=2028 loops=1)
+                                                                          Filter: (newer.recommendation_id IS NULL)
+                                                                          Rows Removed by Filter: 4055
+                                                                          Buffers: shared hit=96567 read=152
+                                                                          ->  Nested Loop  (cost=1.70..50214.59 rows=164 width=37) (actual time=0.045..71.139 rows=6083 loops=1)
+                                                                                Join Filter: (ri.variant_id = si.variant_id)
+                                                                                Rows Removed by Join Filter: 23645
+                                                                                Buffers: shared hit=66130 read=150
+                                                                                ->  Nested Loop  (cost=1.27..21430.70 rows=39390 width=37) (actual time=0.021..45.333 rows=14864 loops=1)
+                                                                                      Buffers: shared hit=47880 read=150
+                                                                                      ->  Nested Loop  (cost=0.84..10391.36 rows=19695 width=28) (actual time=0.014..18.762 rows=7432 loops=1)
+                                                                                            Buffers: shared hit=18152 read=150
+                                                                                            ->  Index Only Scan using lab7_rec_created on recommendation r_1  (cost=0.42..246.04 rows=6081 width=16) (actual time=0.006..0.711 rows=6083 loops=1)
+                                                                                                  Index Cond: ((created_at >= '2025-02-01 00:00:00'::timestamp without time zone) AND (created_at < '2025-04-01 00:00:00'::timestamp without time zone))
+                                                                                                  Heap Fetches: 0
+                                                                                                  Buffers: shared hit=34
+                                                                                            ->  Index Only Scan using lab7_sale_customer_ts on sale s  (cost=0.42..1.64 rows=3 width=16) (actual time=0.002..0.003 rows=1 loops=6083)
+                                                                                                  Index Cond: ((customer_id = r_1.customer_id) AND (sale_datetime > r_1.created_at) AND (sale_datetime <= (r_1.created_at + '30 days'::interval)))
+                                                                                                  Heap Fetches: 0
+                                                                                                  Buffers: shared hit=18118 read=150
+                                                                                      ->  Index Scan using idx_sale_item_sale on sale_item si  (cost=0.42..0.54 rows=2 width=17) (actual time=0.003..0.003 rows=2 loops=7432)
+                                                                                            Index Cond: (sale_id = s.sale_id)
+                                                                                            Buffers: shared hit=29728
+                                                                                ->  Memoize  (cost=0.43..4.47 rows=2 width=4) (actual time=0.001..0.001 rows=2 loops=14864)
+                                                                                      Cache Key: r_1.recommendation_id
+                                                                                      Cache Mode: binary
+                                                                                      Hits: 8781  Misses: 6083  Evictions: 0  Overflows: 0  Memory Usage: 832kB
+                                                                                      Buffers: shared hit=18250
+                                                                                      ->  Index Only Scan using recommendation_item_pkey on recommendation_item ri  (cost=0.42..4.46 rows=2 width=4) (actual time=0.002..0.002 rows=2 loops=6083)
+                                                                                            Index Cond: (recommendation_id = r_1.recommendation_id)
+                                                                                            Heap Fetches: 0
+                                                                                            Buffers: shared hit=18250
+                                                                          ->  Limit  (cost=0.84..8.90 rows=1 width=4) (actual time=0.004..0.004 rows=1 loops=6083)
+                                                                                Buffers: shared hit=30437 read=2
+                                                                                ->  Nested Loop  (cost=0.84..8.90 rows=1 width=4) (actual time=0.003..0.003 rows=1 loops=6083)
+                                                                                      Buffers: shared hit=30437 read=2
+                                                                                      ->  Index Only Scan using lab7_rec_customer_latest on recommendation newer  (cost=0.42..4.44 rows=1 width=4) (actual time=0.002..0.002 rows=1 loops=6083)
+                                                                                            Index Cond: ((customer_id = r_1.customer_id) AND (created_at >= r_1.created_at) AND (created_at < s.sale_datetime) AND (ROW(created_at, recommendation_id) > ROW(r_1.created_at, r_1.recommendation_id)))
+                                                                                            Heap Fetches: 0
+                                                                                            Buffers: shared hit=18271 read=2
+                                                                                      ->  Index Only Scan using recommendation_item_pkey on recommendation_item ni  (cost=0.42..4.44 rows=1 width=4) (actual time=0.001..0.001 rows=1 loops=4055)
+                                                                                            Index Cond: ((recommendation_id = newer.recommendation_id) AND (variant_id = si.variant_id))
+                                                                                            Heap Fetches: 0
+                                                                                            Buffers: shared hit=12166
+Planning:
+  Buffers: shared hit=48
+Planning Time: 1.120 ms
+Execution Time: 103.269 ms

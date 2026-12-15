@@ -1,0 +1,9 @@
+Aggregate  (cost=9665.00..9665.01 rows=1 width=32) (actual time=66.888..66.889 rows=1 loops=1)
+  Buffers: shared hit=3365
+  ->  Seq Scan on sale  (cost=0.00..8765.00 rows=360000 width=5) (actual time=0.005..33.123 rows=360000 loops=1)
+        Filter: ((sale_datetime >= '2023-01-01 00:00:00'::timestamp without time zone) AND (sale_datetime < '2027-01-01 00:00:00'::timestamp without time zone))
+        Buffers: shared hit=3365
+Planning:
+  Buffers: shared hit=8
+Planning Time: 0.103 ms
+Execution Time: 66.912 ms

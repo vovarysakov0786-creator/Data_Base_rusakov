@@ -1,0 +1,111 @@
+Incremental Sort  (cost=52309.23..99504.03 rows=64000 width=308) (actual time=244.172..246.865 rows=384 loops=1)
+  Sort Key: report.store_id, report.month, report.monthly_rank, report.brand_id
+  Presorted Key: report.store_id
+  Full-sort Groups: 8  Sort Method: quicksort  Average Memory: 31kB  Peak Memory: 31kB
+  Buffers: shared hit=8764
+  ->  WindowAgg  (cost=52308.53..96624.03 rows=64000 width=308) (actual time=243.673..246.581 rows=384 loops=1)
+        Buffers: shared hit=8764
+        ->  Incremental Sort  (cost=52308.53..94064.03 rows=64000 width=268) (actual time=243.666..246.123 rows=384 loops=1)
+              Sort Key: report.store_id, report.period_revenue DESC
+              Presorted Key: report.store_id
+              Full-sort Groups: 8  Sort Method: quicksort  Average Memory: 31kB  Peak Memory: 31kB
+              Buffers: shared hit=8764
+              ->  Subquery Scan on report  (cost=52307.91..91184.03 rows=64000 width=268) (actual time=243.228..245.878 rows=384 loops=1)
+                    Buffers: shared hit=8764
+                    ->  WindowAgg  (cost=52307.91..90544.03 rows=64000 width=268) (actual time=243.227..245.836 rows=384 loops=1)
+                          Buffers: shared hit=8764
+                          ->  Incremental Sort  (cost=52307.91..89424.03 rows=64000 width=236) (actual time=243.223..245.611 rows=384 loops=1)
+                                Sort Key: metrics.store_id, metrics.brand_id
+                                Presorted Key: metrics.store_id
+                                Full-sort Groups: 8  Sort Method: quicksort  Average Memory: 30kB  Peak Memory: 30kB
+                                Buffers: shared hit=8764
+                                ->  Subquery Scan on metrics  (cost=52307.37..86544.03 rows=64000 width=236) (actual time=242.876..245.429 rows=384 loops=1)
+                                      Filter: (metrics.month >= '2025-03-01 00:00:00'::timestamp without time zone)
+                                      Rows Removed by Filter: 384
+                                      Buffers: shared hit=8764
+                                      ->  WindowAgg  (cost=52307.37..84144.03 rows=192000 width=236) (actual time=242.837..245.361 rows=768 loops=1)
+                                            Buffers: shared hit=8764
+                                            ->  WindowAgg  (cost=52298.32..78384.03 rows=192000 width=204) (actual time=242.817..244.578 rows=768 loops=1)
+                                                  Buffers: shared hit=8764
+                                                  ->  Incremental Sort  (cost=52298.18..74544.03 rows=192000 width=196) (actual time=242.814..244.222 rows=768 loops=1)
+                                                        Sort Key: st.store_id, m.month, (COALESCE(x.revenue, '0'::numeric)) DESC
+                                                        Presorted Key: st.store_id
+                                                        Full-sort Groups: 16  Sort Method: quicksort  Average Memory: 29kB  Peak Memory: 29kB
+                                                        Buffers: shared hit=8764
+                                                        ->  WindowAgg  (cost=50975.15..59134.99 rows=192000 width=196) (actual time=242.710..243.791 rows=768 loops=1)
+                                                              Buffers: shared hit=8764
+                                                              ->  WindowAgg  (cost=50975.10..55294.99 rows=192000 width=164) (actual time=242.699..243.077 rows=768 loops=1)
+                                                                    Buffers: shared hit=8764
+                                                                    ->  Sort  (cost=50974.99..51454.99 rows=192000 width=132) (actual time=242.692..242.737 rows=768 loops=1)
+                                                                          Sort Key: st.store_id, b.brand_id, m.month
+                                                                          Sort Method: quicksort  Memory: 86kB
+                                                                          Buffers: shared hit=8764
+                                                                          ->  Hash Left Join  (cost=30199.08..34126.27 rows=192000 width=132) (actual time=241.958..242.381 rows=768 loops=1)
+                                                                                Hash Cond: ((st.store_id = x.store_id) AND (m.month = x.month) AND (b.brand_id = x.brand_id))
+                                                                                Buffers: shared hit=8764
+                                                                                ->  Nested Loop  (cost=0.00..2415.19 rows=192000 width=24) (actual time=0.022..0.218 rows=768 loops=1)
+                                                                                      Buffers: shared hit=2
+                                                                                      ->  Function Scan on generate_series m  (cost=0.00..10.00 rows=1000 width=8) (actual time=0.005..0.006 rows=4 loops=1)
+                                                                                      ->  Materialize  (cost=0.00..5.67 rows=192 width=16) (actual time=0.004..0.032 rows=192 loops=4)
+                                                                                            Buffers: shared hit=2
+                                                                                            ->  Nested Loop  (cost=0.00..4.71 rows=192 width=16) (actual time=0.014..0.053 rows=192 loops=1)
+                                                                                                  Buffers: shared hit=2
+                                                                                                  ->  Seq Scan on store st  (cost=0.00..1.16 rows=16 width=4) (actual time=0.009..0.011 rows=16 loops=1)
+                                                                                                        Buffers: shared hit=1
+                                                                                                  ->  Materialize  (cost=0.00..1.18 rows=12 width=12) (actual time=0.000..0.001 rows=12 loops=16)
+                                                                                                        Buffers: shared hit=1
+                                                                                                        ->  Seq Scan on brand b  (cost=0.00..1.12 rows=12 width=12) (actual time=0.003..0.009 rows=12 loops=1)
+                                                                                                              Buffers: shared hit=1
+                                                                                ->  Hash  (cost=29217.05..29217.05 rows=56116 width=92) (actual time=241.718..241.723 rows=768 loops=1)
+                                                                                      Buckets: 65536  Batches: 1  Memory Usage: 569kB
+                                                                                      Buffers: shared hit=8762
+                                                                                      ->  Subquery Scan on x  (cost=26551.54..29217.05 rows=56116 width=92) (actual time=233.229..241.448 rows=768 loops=1)
+                                                                                            Buffers: shared hit=8762
+                                                                                            ->  GroupAggregate  (cost=26551.54..28655.89 rows=56116 width=92) (actual time=233.227..241.362 rows=768 loops=1)
+                                                                                                  Group Key: s.store_id, (date_trunc('month'::text, s.sale_datetime)), pm.brand_id
+                                                                                                  Buffers: shared hit=8762
+                                                                                                  ->  Sort  (cost=26551.54..26691.83 rows=56116 width=60) (actual time=233.175..235.283 rows=23138 loops=1)
+                                                                                                        Sort Key: s.store_id, (date_trunc('month'::text, s.sale_datetime)), pm.brand_id, (sum(si.quantity)) DESC, si.variant_id
+                                                                                                        Sort Method: quicksort  Memory: 2215kB
+                                                                                                        Buffers: shared hit=8762
+                                                                                                        ->  Hash Join  (cost=20421.06..22125.08 rows=56116 width=60) (actual time=193.938..212.941 rows=23138 loops=1)
+                                                                                                              Hash Cond: (pv.model_id = pm.model_id)
+                                                                                                              Buffers: shared hit=8762
+                                                                                                              ->  Hash Join  (cost=20417.36..21968.87 rows=56116 width=60) (actual time=193.910..209.685 rows=23138 loops=1)
+                                                                                                                    Hash Cond: (si.variant_id = pv.variant_id)
+                                                                                                                    Buffers: shared hit=8761
+                                                                                                                    ->  HashAggregate  (cost=20402.56..21244.30 rows=56116 width=56) (actual time=193.816..206.019 rows=23138 loops=1)
+                                                                                                                          Group Key: s.store_id, date_trunc('month'::text, s.sale_datetime), si.variant_id
+                                                                                                                          Batches: 1  Memory Usage: 11793kB
+                                                                                                                          Buffers: shared hit=8757
+                                                                                                                          ->  Hash Join  (cost=4895.22..19420.53 rows=56116 width=25) (actual time=16.018..154.067 rows=57688 loops=1)
+                                                                                                                                Hash Cond: (si.sale_id = s.sale_id)
+                                                                                                                                Buffers: shared hit=8757
+                                                                                                                                ->  Seq Scan on sale_item si  (cost=0.00..12495.00 rows=720000 width=17) (actual time=0.003..38.181 rows=720000 loops=1)
+                                                                                                                                      Buffers: shared hit=5295
+                                                                                                                                ->  Hash  (cost=4544.49..4544.49 rows=28058 width=16) (actual time=15.860..15.861 rows=28844 loops=1)
+                                                                                                                                      Buckets: 32768  Batches: 1  Memory Usage: 1721kB
+                                                                                                                                      Buffers: shared hit=3462
+                                                                                                                                      ->  Bitmap Heap Scan on sale s  (cost=675.46..4544.49 rows=28058 width=16) (actual time=2.288..11.135 rows=28844 loops=1)
+                                                                                                                                            Recheck Cond: ((sale_datetime >= '2025-01-01 00:00:00'::timestamp without time zone) AND (sale_datetime < '2025-05-01 00:00:00'::timestamp without time zone))
+                                                                                                                                            Filter: ((status)::text <> 'cancelled'::text)
+                                                                                                                                            Rows Removed by Filter: 721
+                                                                                                                                            Heap Blocks: exact=3365
+                                                                                                                                            Buffers: shared hit=3462
+                                                                                                                                            ->  Bitmap Index Scan on idx_sale_datetime  (cost=0.00..668.44 rows=28802 width=0) (actual time=1.893..1.894 rows=29565 loops=1)
+                                                                                                                                                  Index Cond: ((sale_datetime >= '2025-01-01 00:00:00'::timestamp without time zone) AND (sale_datetime < '2025-05-01 00:00:00'::timestamp without time zone))
+                                                                                                                                                  Buffers: shared hit=97
+                                                                                                                    ->  Hash  (cost=8.80..8.80 rows=480 width=8) (actual time=0.089..0.090 rows=480 loops=1)
+                                                                                                                          Buckets: 1024  Batches: 1  Memory Usage: 27kB
+                                                                                                                          Buffers: shared hit=4
+                                                                                                                          ->  Seq Scan on product_variant pv  (cost=0.00..8.80 rows=480 width=8) (actual time=0.004..0.040 rows=480 loops=1)
+                                                                                                                                Buffers: shared hit=4
+                                                                                                              ->  Hash  (cost=2.20..2.20 rows=120 width=8) (actual time=0.025..0.025 rows=120 loops=1)
+                                                                                                                    Buckets: 1024  Batches: 1  Memory Usage: 13kB
+                                                                                                                    Buffers: shared hit=1
+                                                                                                                    ->  Seq Scan on product_model pm  (cost=0.00..2.20 rows=120 width=8) (actual time=0.003..0.011 rows=120 loops=1)
+                                                                                                                          Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=24
+Planning Time: 0.849 ms
+Execution Time: 247.651 ms

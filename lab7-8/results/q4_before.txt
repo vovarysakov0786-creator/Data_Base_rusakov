@@ -1,0 +1,102 @@
+Sort  (cost=42314.34..42314.35 rows=1 width=209) (actual time=293.256..293.271 rows=64 loops=1)
+  Sort Key: (CASE WHEN (trend.success_pct IS NOT NULL) THEN dense_rank() OVER (?) ELSE NULL::bigint END), trend.consultant_id
+  Sort Method: quicksort  Memory: 31kB
+  Buffers: shared hit=12279
+  ->  WindowAgg  (cost=42314.31..42314.33 rows=1 width=209) (actual time=293.200..293.248 rows=64 loops=1)
+        Buffers: shared hit=12279
+        ->  Sort  (cost=42314.31..42314.31 rows=1 width=169) (actual time=293.196..293.210 rows=64 loops=1)
+              Sort Key: trend.success_pct DESC NULLS LAST
+              Sort Method: quicksort  Memory: 30kB
+              Buffers: shared hit=12279
+              ->  Subquery Scan on trend  (cost=41956.57..42314.30 rows=1 width=169) (actual time=291.917..293.182 rows=64 loops=1)
+                    Filter: (trend.month = '2025-03-01 00:00:00'::timestamp without time zone)
+                    Rows Removed by Filter: 64
+                    Buffers: shared hit=12279
+                    ->  WindowAgg  (cost=41956.57..42312.70 rows=128 width=169) (actual time=291.897..293.168 rows=128 loops=1)
+                          Buffers: shared hit=12279
+                          ->  Merge Left Join  (cost=41953.80..42304.38 rows=128 width=137) (actual time=291.861..293.005 rows=128 loops=1)
+                                Merge Cond: ((c.consultant_id = r.consultant_id) AND ("*VALUES*".column1 = (date_trunc('month'::text, r.created_at))))
+                                Buffers: shared hit=12279
+                                ->  Sort  (cost=7.75..8.07 rows=128 width=25) (actual time=0.086..0.094 rows=128 loops=1)
+                                      Sort Key: c.consultant_id, "*VALUES*".column1
+                                      Sort Method: quicksort  Memory: 31kB
+                                      Buffers: shared hit=1
+                                      ->  Nested Loop  (cost=0.00..3.27 rows=128 width=25) (actual time=0.009..0.040 rows=128 loops=1)
+                                            Buffers: shared hit=1
+                                            ->  Seq Scan on consultant c  (cost=0.00..1.64 rows=64 width=17) (actual time=0.005..0.009 rows=64 loops=1)
+                                                  Buffers: shared hit=1
+                                            ->  Materialize  (cost=0.00..0.04 rows=2 width=8) (actual time=0.000..0.000 rows=2 loops=64)
+                                                  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=8) (actual time=0.001..0.002 rows=2 loops=1)
+                                ->  GroupAggregate  (cost=41946.05..42200.17 rows=6353 width=124) (actual time=291.771..292.872 rows=96 loops=1)
+                                      Group Key: r.consultant_id, (date_trunc('month'::text, r.created_at))
+                                      Buffers: shared hit=12278
+                                      ->  Sort  (cost=41946.05..41961.93 rows=6353 width=88) (actual time=291.741..292.004 rows=6083 loops=1)
+                                            Sort Key: r.consultant_id, (date_trunc('month'::text, r.created_at))
+                                            Sort Method: quicksort  Memory: 446kB
+                                            Buffers: shared hit=12278
+                                            ->  Hash Left Join  (cost=38295.37..41544.76 rows=6353 width=88) (actual time=279.907..290.116 rows=6083 loops=1)
+                                                  Hash Cond: (r.recommendation_id = candidates.recommendation_id)
+                                                  Buffers: shared hit=12278
+                                                  ->  Seq Scan on recommendation r  (cost=0.00..3216.83 rows=6353 width=16) (actual time=0.005..8.518 rows=6083 loops=1)
+                                                        Filter: ((created_at >= '2025-02-01 00:00:00'::timestamp without time zone) AND (created_at < '2025-04-01 00:00:00'::timestamp without time zone))
+                                                        Rows Removed by Filter: 144439
+                                                        Buffers: shared hit=959
+                                                  ->  Hash  (cost=38295.35..38295.35 rows=1 width=76) (actual time=279.895..279.903 rows=3054 loops=1)
+                                                        Buckets: 4096 (originally 1024)  Batches: 1 (originally 1)  Memory Usage: 211kB
+                                                        Buffers: shared hit=11319
+                                                        ->  GroupAggregate  (cost=38295.32..38295.35 rows=1 width=76) (actual time=276.689..279.390 rows=3054 loops=1)
+                                                              Group Key: candidates.recommendation_id
+                                                              Buffers: shared hit=11319
+                                                              ->  Sort  (cost=38295.32..38295.32 rows=1 width=52) (actual time=276.675..276.814 rows=3054 loops=1)
+                                                                    Sort Key: candidates.recommendation_id
+                                                                    Sort Method: quicksort  Memory: 240kB
+                                                                    Buffers: shared hit=11319
+                                                                    ->  Subquery Scan on candidates  (cost=38285.67..38295.31 rows=1 width=52) (actual time=272.508..276.246 rows=3054 loops=1)
+                                                                          Filter: (candidates.rn = 1)
+                                                                          Buffers: shared hit=11319
+                                                                          ->  WindowAgg  (cost=38285.67..38292.30 rows=241 width=72) (actual time=272.506..275.855 rows=3054 loops=1)
+                                                                                Run Condition: (row_number() OVER (?) <= 1)
+                                                                                Buffers: shared hit=11319
+                                                                                ->  Sort  (cost=38285.67..38286.27 rows=241 width=33) (actual time=272.491..272.870 rows=9162 loops=1)
+                                                                                      Sort Key: si.sale_item_id, r_1.created_at DESC, r_1.recommendation_id DESC
+                                                                                      Sort Method: quicksort  Memory: 886kB
+                                                                                      Buffers: shared hit=11319
+                                                                                      ->  Hash Join  (cost=31377.47..38276.13 rows=241 width=33) (actual time=208.337..270.528 rows=9162 loops=1)
+                                                                                            Hash Cond: ((ri.recommendation_id = r_1.recommendation_id) AND (ri.variant_id = si.variant_id))
+                                                                                            Buffers: shared hit=11319
+                                                                                            ->  Seq Scan on recommendation_item ri  (cost=0.00..4638.44 rows=301044 width=8) (actual time=0.003..16.432 rows=301044 loops=1)
+                                                                                                  Buffers: shared hit=1628
+                                                                                            ->  Hash  (cost=30508.04..30508.04 rows=57962 width=37) (actual time=208.160..208.164 rows=22404 loops=1)
+                                                                                                  Buckets: 65536  Batches: 1  Memory Usage: 2088kB
+                                                                                                  Buffers: shared hit=9691
+                                                                                                  ->  Hash Join  (cost=14733.42..30508.04 rows=57962 width=37) (actual time=93.613..200.771 rows=22404 loops=1)
+                                                                                                        Hash Cond: (si.sale_id = s.sale_id)
+                                                                                                        Buffers: shared hit=9691
+                                                                                                        ->  Seq Scan on sale_item si  (cost=0.00..12495.00 rows=720000 width=21) (actual time=0.003..38.191 rows=720000 loops=1)
+                                                                                                              Buffers: shared hit=5295
+                                                                                                        ->  Hash  (cost=14371.16..14371.16 rows=28981 width=24) (actual time=93.500..93.502 rows=11202 loops=1)
+                                                                                                              Buckets: 32768  Batches: 1  Memory Usage: 869kB
+                                                                                                              Buffers: shared hit=4396
+                                                                                                              ->  Hash Join  (cost=4845.02..14371.16 rows=28981 width=24) (actual time=41.298..91.096 rows=11202 loops=1)
+                                                                                                                    Hash Cond: (s.customer_id = r_1.customer_id)
+                                                                                                                    Join Filter: ((r_1.created_at < s.sale_datetime) AND (r_1.created_at >= (s.sale_datetime - '30 days'::interval)))
+                                                                                                                    Rows Removed by Join Filter: 257574
+                                                                                                                    Buffers: shared hit=4396
+                                                                                                                    ->  Bitmap Heap Scan on sale s  (cost=499.28..4238.16 rows=20813 width=16) (actual time=1.899..9.977 rows=21393 loops=1)
+                                                                                                                          Recheck Cond: ((sale_datetime >= '2025-02-01 00:00:00'::timestamp without time zone) AND (sale_datetime < '2025-05-01 00:00:00'::timestamp without time zone))
+                                                                                                                          Filter: ((status)::text <> 'cancelled'::text)
+                                                                                                                          Rows Removed by Filter: 535
+                                                                                                                          Heap Blocks: exact=3365
+                                                                                                                          Buffers: shared hit=3437
+                                                                                                                          ->  Bitmap Index Scan on idx_sale_datetime  (cost=0.00..494.07 rows=21365 width=0) (actual time=1.442..1.442 rows=21928 loops=1)
+                                                                                                                                Index Cond: ((sale_datetime >= '2025-02-01 00:00:00'::timestamp without time zone) AND (sale_datetime < '2025-05-01 00:00:00'::timestamp without time zone))
+                                                                                                                                Buffers: shared hit=72
+                                                                                                                    ->  Hash  (cost=2464.22..2464.22 rows=150522 width=16) (actual time=38.552..38.553 rows=150522 loops=1)
+                                                                                                                          Buckets: 262144  Batches: 1  Memory Usage: 9692kB
+                                                                                                                          Buffers: shared hit=959
+                                                                                                                          ->  Seq Scan on recommendation r_1  (cost=0.00..2464.22 rows=150522 width=16) (actual time=0.008..13.398 rows=150522 loops=1)
+                                                                                                                                Buffers: shared hit=959
+Planning:
+  Buffers: shared hit=56
+Planning Time: 1.070 ms
+Execution Time: 293.430 ms

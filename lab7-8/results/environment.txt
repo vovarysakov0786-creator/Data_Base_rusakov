@@ -1,0 +1,42 @@
+server_version: 17.12 (Debian 17.12-0+deb13u1)
+work_mem: 32MB
+shared_buffers: 128MB
+block_size: 8192
+effective_cache_size: 4GB
+random_page_cost: 4
+seq_page_cost: 1
+jit: off
+max_parallel_workers_per_gather: 0
+batch: 480
+batch_stock: 7680
+bonus_operation: 0
+brand: 12
+category_certification: 0
+certificate: 0
+consultant: 64
+customer: 12000
+model_category: 0
+product_category: 0
+product_model: 120
+product_variant: 480
+recommendation: 150522
+recommendation_item: 301044
+return_doc: 0
+return_item: 0
+sale: 360000
+sale_item: 720000
+store: 16
+supplier: 1
+supply: 1
+tester: 0
+variant_certification: 0
+write_off: 0
+extra_wide, 5 runs (ms): 68.708, 64.283, 65.283, 66.912, 67.207
+extra_narrow, 5 runs (ms): 0.252, 0.2, 0.193, 0.198, 0.191
+q1_before, 5 runs (ms): 288.876, 293.514, 292.98, 287.645, 309.7
+q1_after, 5 runs (ms): 236.101, 247.651, 276.395, 259.111, 242.869
+q4_before, 5 runs (ms): 324.249, 286.125, 293.43, 329.208, 291.063
+q4_lateral_trial, 5 runs (ms): 276.881, 285.745, 305.107, 328.063, 312.285
+q4_after, 5 runs (ms): 103.269, 102.536, 100.5, 106.699, 107.736
+q1: exact equality of ordered results, 384 rows
+q4: exact equality of ordered results, 64 rows

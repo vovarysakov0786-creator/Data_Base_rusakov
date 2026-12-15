@@ -1,0 +1,32 @@
+17.12 (Debian 17.12-0+deb13u1) READ COMMITTED T1=4928, T2=4929
+
+NAIVE
+Both read: 100.00 100.00
+id, balance, operations, spent, invariant_ok: [('1', '20.00', '2', '160.00', 'False'), ('2', '100.00', '0', '0', 'True')]
+
+redeem_locked
+Observed wait: 4929 -> 4928
+T1=true, T2=false; both committed
+id, balance, operations, spent, invariant_ok: [('1', '20.00', '1', '80.00', 'True'), ('2', '100.00', '0', '0', 'True')]
+
+redeem_atomic
+Observed wait: 4929 -> 4928
+T1=true, T2=false; both committed
+id, balance, operations, spent, invariant_ok: [('1', '20.00', '1', '80.00', 'True'), ('2', '100.00', '0', '0', 'True')]
+
+DEADLOCK: T1 1->2, T2 2->1
+Observed wait: 4928 -> 4929
+T2 committed
+T1 40P01 deadlock detected
+DETAIL:  Process 4928 waits for ShareLock on transaction 1045; blocked by process 4929.
+Process 4929 waits for ShareLock on transaction 1044; blocked by process 4928.
+HINT:  See server log for query details.
+CONTEXT:  while locking tuple (99,23) in relation "customer"
+SQL statement "SELECT bonus_balance        FROM customer WHERE customer_id=cid FOR UPDATE"
+PL/pgSQL function redeem_locked(integer,numeric) line 5 at SQL statement
+id, balance, operations, spent, invariant_ok: [('1', '20.00', '1', '80.00', 'True'), ('2', '20.00', '1', '80.00', 'True')]
+
+ORDERED: both 1->2
+Observed wait: 4929 -> 4928
+id, balance, operations, spent, invariant_ok: [('1', '20.00', '1', '80.00', 'True'), ('2', '20.00', '1', '80.00', 'True')]
+ALL ASSERTIONS PASSED

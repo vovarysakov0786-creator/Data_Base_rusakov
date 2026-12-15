@@ -1,0 +1,8 @@
+query,median_ms,startup_cost,total_cost,estimated_rows,actual_rows,shared_hit,shared_read,temp_read,temp_written
+extra_wide,66.912,9665.00,9665.01,1,1,3365,0,0,0
+extra_narrow,0.198,744.90,744.91,1,1,249,0,0,0
+q1_before,292.98,44321.65,92867.84,64000,384,118748,0,0,0
+q1_after,247.651,52309.23,99504.03,64000,384,8764,0,0,0
+q4_before,293.43,42314.34,42314.35,1,64,12279,0,0,0
+q4_lateral_trial,305.107,407768.65,407768.66,1,64,187006,0,0,0
+q4_after,103.269,52688.67,52688.67,1,64,96600,154,0,0

@@ -1,0 +1,11 @@
+Aggregate  (cost=744.90..744.91 rows=1 width=32) (actual time=0.186..0.186 rows=1 loops=1)
+  Buffers: shared hit=249
+  ->  Bitmap Heap Scan on sale  (cost=6.83..744.31 rows=235 width=5) (actual time=0.037..0.153 rows=246 loops=1)
+        Recheck Cond: ((sale_datetime >= '2025-03-01 00:00:00'::timestamp without time zone) AND (sale_datetime < '2025-03-02 00:00:00'::timestamp without time zone))
+        Heap Blocks: exact=246
+        Buffers: shared hit=249
+        ->  Bitmap Index Scan on idx_sale_datetime  (cost=0.00..6.77 rows=235 width=0) (actual time=0.019..0.019 rows=246 loops=1)
+              Index Cond: ((sale_datetime >= '2025-03-01 00:00:00'::timestamp without time zone) AND (sale_datetime < '2025-03-02 00:00:00'::timestamp without time zone))
+              Buffers: shared hit=3
+Planning Time: 0.030 ms
+Execution Time: 0.198 ms
